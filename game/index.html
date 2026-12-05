@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mars Rush 3D — Earth to Mars Space Exploration</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080d20'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23d46644'/%3E%3Cpath d='M32 10 L40 34 L32 29 L24 34 Z' fill='%23f8fafc'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main id="app" class="mr-root" data-phase="briefing">
+      <!-- 3D WebGL Stage -->
+      <canvas id="world-canvas" class="mr-canvas-3d" aria-label="Mars Rush 3D World"></canvas>
+
+      <!-- Loading Overlay -->
+      <div id="loading-overlay" class="mr-loading">
+        <div class="mr-loading-card">
+          <p class="mr-eyebrow">EARTH → MARS · 470.8 MILLION KM</p>
+          <h1>MARS <span>RUSH 3D</span></h1>
+          <div class="mr-progress-track"><div id="loading-fill"></div></div>
+          <p id="loading-label" class="mr-loading-label">Loading 3D spacecraft, Mars colony &amp; audio…</p>
+        </div>
+      </div>
+
+      <!-- Title / Mission Briefing Screen -->
+      <section id="briefing-screen" class="mr-briefing hidden" aria-label="Mission Briefing">
+        <div class="mr-briefing-copy">
+          <p class="mr-eyebrow">EARTH → MARS · FULL SPACE EXPEDITION</p>
+          <h1>Mars <span>Rush 3D</span></h1>
+          <p class="mr-subtitle">Launch from Earth. Dodge the Universe. Explore &amp; Claim Mars.</p>
+          <p class="mr-distance">470.8 MILLION KM · 3D STARSHIP &amp; JEZERO COLONY</p>
+          <p class="mr-lead">
+            Board your Starship at Starbase Valley, navigate the 470.8M km interplanetary transfer orbit with
+            thruster boost &amp; anomaly scanning, land at Jezero Outpost, drive the Mars Rover, scan surface
+            science sites, and plant or replace any flag in the open 100-plot Visitor Garden for free.
+          </p>
+          <div class="mr-briefing-actions">
+            <button id="btn-start-mission" class="mr-btn mr-btn-primary" type="button">Start Full Mission ↗</button>
+            <button id="btn-visit-colony" class="mr-btn" type="button">Explore Mars Colony &amp; Flags</button>
+            <button id="btn-briefing-selfie" class="mr-btn" type="button">Mars Selfie Studio</button>
+            <button id="btn-briefing-sound" class="mr-btn" type="button">Audio: On (M)</button>
+          </div>
+          <p id="briefing-best" class="mr-briefing-best"></p>
+          <p class="mr-briefing-foot">
+            WASD / Arrows Move &amp; Steer · Shift Thruster Boost · F Scan Anomaly · V Mars Rover · E Interact · Space Plant Flag · Tab Map
+          </p>
+        </div>
+      </section>
+
+      <!-- Flight Phase Overlay (2D Painted Interplanetary Transfer + Telemetry) -->
+      <section id="flight-screen" class="mr-flight hidden" aria-label="Interplanetary Transfer Flight">
+        <header class="mr-flight-top">
+          <div class="mr-flight-brand">
+            <span>MISSION: <strong>EARTH → MARS TRANSFER ORBIT</strong></span>
+          </div>
+          <div class="mr-flight-controls-bar">
+            <button id="btn-flight-scan" class="mr-btn mr-btn-sm mr-btn-cyan" type="button">Scan Pulse (F)</button>
+            <button id="btn-flight-sound" class="mr-btn mr-btn-sm" type="button">Audio: On</button>
+            <button id="btn-flight-pause" class="mr-btn mr-btn-sm" type="button">Pause (Esc)</button>
+          </div>
+        </header>
+
+        <div class="mr-flight-telemetry">
+          <div class="mr-metric mr-metric-accent">
+            <span>DISTANCE TO MARS</span>
+            <div><strong id="flt-distance">470,800,000</strong><small>km</small></div>
+          </div>
+          <div class="mr-metric">
+            <span>CRUISE VELOCITY</span>
+            <div><strong id="flt-speed">26.8</strong><small>km/s</small></div>
+          </div>
+          <div class="mr-metric">
+            <span>THRUSTER FUEL</span>
+            <div class="mr-fuel-row">
+              <strong id="flt-fuel">100%</strong>
+              <div class="mr-mini-bar"><i id="flt-fuel-bar"></i></div>
+            </div>
+          </div>
+          <div class="mr-metric">
+            <span>SCIENCE / ANOMALIES</span>
+            <div><strong id="flt-science">0</strong><small id="flt-beacons">0 / 4 scanned</small></div>
+          </div>
+          <div class="mr-metric">
+            <span>IMPACTS</span>
+            <div><strong id="flt-impacts">00</strong><small>recorded</small></div>
+          </div>
+        </div>
+
+        <div id="flight-arena" class="mr-flight-arena">
+          <canvas id="flight-canvas"></canvas>
+          <div class="mr-arena-sector">
+            <i class="mr-dot"></i>
+            <span id="flt-region">EARTH DEPARTURE</span>
+          </div>
+          <div class="mr-arena-coord">SOL SYSTEM · HOHMANN TRANSFER 01</div>
+          <div class="mr-arena-guidance">
+            <span>↗</span>
+            <div>Destination<strong>Mars · Jezero Sector</strong></div>
+          </div>
+          <aside class="mr-flight-log" aria-label="Flight Discovery Log">
+            <div class="mr-log-head">EXPEDITION LOG</div>
+            <ul id="flt-log-list"></ul>
+          </aside>
+          <div class="mr-arena-status">
+            <i id="flt-status-dot" class="mr-dot mr-dot-ok"></i>
+            <span id="flt-status">Cruise velocity nominal · Hold Shift to Boost</span>
+          </div>
+          <div class="mr-arena-recovery">
+            <span>Engine integrity <b id="flt-recovery">100%</b></span>
+            <div class="mr-mini-bar"><i id="flt-recovery-bar"></i></div>
+          </div>
+        </div>
+
+        <footer class="mr-flight-nav">
+          <div class="mr-route-head">
+            <span>MISSION TRAJECTORY</span>
+            <span><b id="flt-progress-pct">0.0%</b> complete · Sim Day <b id="flt-days">0.0</b> / 203</span>
+          </div>
+          <div class="mr-route-bar">
+            <div id="flt-route-fill"></div>
+            <span id="flt-route-ship">➤</span>
+            <span class="mr-route-node mr-node-earth"></span>
+            <span class="mr-route-node mr-node-mars"></span>
+          </div>
+          <div class="mr-route-foot">
+            <span>WASD / Arrows or Drag to Steer · <b>Shift</b> Afterburner Boost · <b>F</b> Orbital Scan</span>
+            <span>RUN TIMER <b id="flt-timer">00:00.000</b></span>
+          </div>
+        </footer>
+      </section>
+
+      <!-- 3D Surface & Departure HUD -->
+      <div id="world-hud" class="mr-world-hud hidden">
+        <div class="mr-hud-tl">
+          <div id="hud-location" class="mr-pill-location">EARTH · STARBASE VALLEY</div>
+          <div class="mr-clock-card">
+            <div class="mr-clock-col">
+              <span>RUN TIMER</span>
+              <output id="hud-timer">00:00.000</output>
+            </div>
+            <div id="hud-mars-resources" class="mr-resource-strip hidden">
+              <div class="mr-res-item"><span>SUIT O2</span><strong id="hud-o2">100%</strong></div>
+              <div class="mr-res-item"><span>SCIENCE</span><strong id="hud-science">0 PTS</strong></div>
+              <div class="mr-res-item"><span>SITES</span><strong id="hud-sites">0 / 5</strong></div>
+              <div class="mr-res-item"><span>FLAGS</span><strong id="hud-flags">8 / 100</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="hud-countdown" class="mr-countdown hidden">3</div>
+
+        <div class="mr-hud-tr">
+          <div class="mr-hud-buttons">
+            <button id="btn-world-rover" class="mr-btn mr-btn-sm hidden" type="button">Drive Rover (V)</button>
+            <button id="btn-world-scan" class="mr-btn mr-btn-sm mr-btn-cyan hidden" type="button">Scan Site (F)</button>
+            <button id="btn-world-map" class="mr-btn mr-btn-sm hidden" type="button">Colony Map (Tab)</button>
+            <button id="btn-world-selfie" class="mr-btn mr-btn-sm hidden" type="button">Selfie Studio</button>
+            <button id="btn-world-sound" class="mr-btn mr-btn-sm" type="button">Audio: On</button>
+            <button id="btn-world-pause" class="mr-btn mr-btn-sm" type="button">Pause</button>
+          </div>
+          <aside id="world-log-panel" class="mr-world-log" aria-label="Expedition Discovery Log">
+            <div class="mr-log-head">EXPEDITION DISCOVERY LOG</div>
+            <ul id="world-log-list"></ul>
+          </aside>
+        </div>
+
+        <!-- Nearby Flag Preview Card -->
+        <aside id="flag-hover-card" class="mr-flag-hover hidden" aria-live="polite">
+          <canvas id="flag-hover-canvas" width="128" height="64"></canvas>
+          <div class="mr-flag-hover-meta">
+            <span id="flag-hover-code" class="mr-eyebrow">MARS-CORE</span>
+            <strong id="flag-hover-name">JEZERO FIRST LANDING</strong>
+            <p id="flag-hover-tagline"></p>
+            <small id="flag-hover-site"></small>
+          </div>
+        </aside>
+
+        <!-- Bottom Objective & Action Bar -->
+        <div class="mr-hud-bottom">
+          <div class="mr-objective-card">
+            <h2 id="hud-obj-title">Board the Starship</h2>
+            <p id="hud-obj-detail">Walk up the concrete causeway to the illuminated ring.</p>
+            <div id="hud-cinematic-wrap" class="mr-progress-track mr-cinematic-bar hidden">
+              <div id="hud-cinematic-fill"></div>
+            </div>
+          </div>
+          <div class="mr-action-cluster">
+            <button id="btn-world-interact" class="mr-btn mr-btn-primary mr-btn-action" type="button" disabled>
+              <kbd>E</kbd> <span id="hud-action-label">Board Starship</span>
+            </button>
+            <button id="btn-world-plant" class="mr-btn mr-btn-purple mr-btn-action hidden" type="button">
+              <kbd>Space</kbd> <span id="hud-plant-label">Plant / Replace Flag</span>
+            </button>
+          </div>
+        </div>
+
+        <p id="hud-key-help" class="mr-key-help">WASD / Arrows Move · E Interact · Esc Pause</p>
+      </div>
+
+      <!-- Discovery Toast Notification -->
+      <div id="toast-banner" class="mr-toast hidden" role="status"></div>
+
+      <!-- Pause Modal -->
+      <div id="pause-modal" class="mr-modal-backdrop hidden">
+        <section class="mr-modal-card mr-modal-sm" role="dialog" aria-modal="true">
+          <p class="mr-eyebrow">MARS RUSH 3D</p>
+          <h2>Mission Paused</h2>
+          <p>The mission stopwatch and simulation pause while this menu is open.</p>
+          <div class="mr-modal-stack">
+            <button id="btn-resume" class="mr-btn mr-btn-primary" type="button">Resume Mission</button>
+            <button id="btn-pause-restart" class="mr-btn" type="button">Restart Full Mission</button>
+            <button id="btn-pause-colony" class="mr-btn" type="button">Jump to Mars Colony</button>
+            <button id="btn-pause-briefing" class="mr-btn" type="button">Return to Briefing</button>
+          </div>
+          <div class="mr-toggles">
+            <label><input id="chk-reduced" type="checkbox" /> Reduced motion</label>
+            <label><input id="chk-audio" type="checkbox" checked /> Game audio</label>
+          </div>
+        </section>
+      </div>
+
+      <!-- OPT-7 Arrival Dialogue Modal -->
+      <div id="opt7-modal" class="mr-modal-backdrop hidden">
+        <section class="mr-modal-card" role="dialog" aria-modal="true">
+          <img class="mr-modal-art" src="./assets/journey-art/optimus_bot.webp" alt="OPT-7 Robot" />
+          <p class="mr-eyebrow">OPT-7 · JEZERO OUTPOST</p>
+          <h2>Welcome to Mars, Explorer!</h2>
+          <p>
+            You crossed 470.8 million km from Earth to the Red Planet. Your arrival telemetry has been locked.
+          </p>
+          <p>
+            The <strong>Mars Visitor Garden</strong> is open to every explorer—claim any empty plot or replace any
+            existing flag (even the Central Mars Base Flag) completely free with your own crest and message!
+          </p>
+          <div class="mr-modal-row">
+            <button id="btn-opt7-complete" class="mr-btn mr-btn-primary" type="button">Log Results &amp; Mission Card</button>
+            <button id="btn-opt7-explore" class="mr-btn mr-btn-purple" type="button">Explore Colony &amp; Plant Flag</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Mission Results Modal -->
+      <div id="results-modal" class="mr-modal-backdrop hidden">
+        <section class="mr-modal-card mr-results-card" role="dialog" aria-modal="true">
+          <p class="mr-eyebrow">EARTH → MARS · EXPEDITION COMPLETE</p>
+          <h2 id="res-headline">Touchdown Confirmed</h2>
+          <p id="res-badge" class="mr-results-pill">Clean Flight</p>
+          <div class="mr-results-time-box">
+            <span>TOTAL MISSION TIME</span>
+            <strong id="res-time">00:00.000</strong>
+            <em id="res-new-best" class="hidden">★ New Personal Best</em>
+          </div>
+          <dl class="mr-results-grid">
+            <div><dt>Distance</dt><dd id="res-distance">470,800,000 km</dd></div>
+            <div><dt>Collisions</dt><dd id="res-impacts">0</dd></div>
+            <div><dt>Avg Velocity</dt><dd id="res-speed">26.8 km/s</dd></div>
+            <div><dt>Science Logged</dt><dd id="res-science">0 PTS</dd></div>
+          </dl>
+          <div class="mr-modal-row">
+            <button id="btn-res-explore" class="mr-btn mr-btn-primary" type="button">Explore Colony &amp; Flags</button>
+            <button id="btn-res-selfie" class="mr-btn mr-btn-purple" type="button">Take Mars Selfie</button>
+            <button id="btn-res-replay" class="mr-btn" type="button">Replay Mission</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Colony & Visitor Garden Map Modal -->
+      <div id="map-modal" class="mr-modal-backdrop hidden">
+        <section class="mr-modal-card mr-map-card" role="dialog" aria-modal="true">
+          <header class="mr-modal-header">
+            <div>
+              <p class="mr-eyebrow">JEZERO SECTOR · INTERACTIVE MAP</p>
+              <h2>Mars Colony &amp; 100-Plot Visitor Garden</h2>
+            </div>
+            <button id="btn-map-close" class="mr-icon-close" type="button" aria-label="Close map">×</button>
+          </header>
+          <div class="mr-map-layout">
+            <div class="mr-map-left">
+              <p class="mr-map-note">
+                Click any of the 100 plots or the Central Mars Base Flag to inspect, plant, or replace its flag for free.
+              </p>
+              <div id="map-plot-grid" class="mr-plot-grid" aria-label="10 by 10 Visitor Garden Plot Grid"></div>
+              <div class="mr-modal-row">
+                <button id="btn-map-core" class="mr-btn mr-btn-purple" type="button">Inspect / Replace Central Mars Base Flag</button>
+                <button id="btn-map-rover" class="mr-btn" type="button">Teleport to Visitor Garden</button>
+              </div>
+            </div>
+            <div class="mr-map-right">
+              <div class="mr-log-head">SURFACE RESEARCH SITES</div>
+              <ul id="map-sites-list" class="mr-sites-list"></ul>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Free Colony Flag Designer / Inspector Modal (Zero Whop Payment) -->
+      <div id="flag-modal" class="mr-modal-backdrop hidden">
+        <section class="mr-modal-card mr-flag-card" role="dialog" aria-modal="true">
+          <header class="mr-modal-header">
+            <div>
+              <p id="flag-modal-code" class="mr-eyebrow">MARS-001 · OPEN COLONY PLOT</p>
+              <h2 id="flag-modal-title">Plant or Replace Colony Flag</h2>
+            </div>
+            <button id="btn-flag-close" class="mr-icon-close" type="button" aria-label="Close flag editor">×</button>
+          </header>
+
+          <p id="flag-modal-status" class="mr-flag-status"></p>
+
+          <div class="mr-flag-preview-wrap">
+            <canvas id="flag-preview-canvas" width="512" height="256"></canvas>
+          </div>
+
+          <form id="flag-form" class="mr-flag-form">
+            <div class="mr-form-row">
+              <label>
+                Colony / Explorer Name
+                <input id="flag-input-name" type="text" maxlength="32" placeholder="e.g. Ares Vanguard" required />
+              </label>
+              <label>
+                Coordinates / Website (optional)
+                <input id="flag-input-site" type="text" maxlength="64" placeholder="mars://jezero-outpost" />
+              </label>
+            </div>
+            <label>
+              Message for Future Explorers
+              <input id="flag-input-tagline" type="text" maxlength="80" placeholder="Leave your mark on the Red Planet!" />
+            </label>
+
+            <div class="mr-picker-row">
+              <div>
+                <span class="mr-picker-label">Banner Color</span>
+                <div id="flag-color-swatches" class="mr-swatches"></div>
+              </div>
+              <div>
+                <span class="mr-picker-label">Crest Emblem</span>
+                <div id="flag-emblem-buttons" class="mr-emblem-pills"></div>
+              </div>
+            </div>
+
+            <div class="mr-upload-row">
+              <label class="mr-btn mr-btn-sm">
+                Upload Custom Logo (Optional)
+                <input id="flag-input-image" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+              </label>
+              <button id="btn-flag-clear-img" class="mr-btn mr-btn-sm hidden" type="button">Use Crest Emblem</button>
+              <span class="mr-free-badge">OPEN ACCESS · FREE PLANT &amp; REPLACE</span>
+            </div>
+
+            <div class="mr-modal-row">
+              <button id="btn-flag-submit" class="mr-btn mr-btn-primary" type="submit">Plant / Replace Flag ⚑</button>
+              <button id="btn-flag-teleport" class="mr-btn" type="button">Walk to This Plot</button>
+              <button id="btn-flag-remove" class="mr-btn mr-btn-danger hidden" type="button">Clear Plot</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <!-- Mars Selfie Studio Modal -->
+      <div id="selfie-modal" class="mr-modal-backdrop hidden">
+        <section class="mr-modal-card mr-selfie-card" role="dialog" aria-modal="true">
+          <header class="mr-modal-header">
+            <div>
+              <p class="mr-eyebrow">OPT-7 · MARS BASE PHOTO STATION</p>
+              <h2>Mars Selfie Postcard Studio</h2>
+            </div>
+            <button id="btn-selfie-close" class="mr-icon-close" type="button" aria-label="Close selfie studio">×</button>
+          </header>
+          <div class="mr-selfie-body">
+            <canvas id="selfie-canvas" width="1200" height="630"></canvas>
+            <div class="mr-selfie-controls">
+              <label>
+                Explorer Name
+                <input id="selfie-input-name" type="text" maxlength="28" value="Commander" />
+              </label>
+              <label>
+                Postcard Caption
+                <input id="selfie-input-caption" type="text" maxlength="52" value="Touchdown on the Red Planet. Wish you were here!" />
+              </label>
+              <div class="mr-modal-row">
+                <label class="mr-btn mr-btn-sm">
+                  Upload Visor Photo
+                  <input id="selfie-input-photo" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+                </label>
+                <button id="btn-selfie-preset-first" class="mr-btn mr-btn-sm" type="button">First Day</button>
+                <button id="btn-selfie-preset-colony" class="mr-btn mr-btn-sm" type="button">Colony</button>
+                <button id="btn-selfie-preset-clean" class="mr-btn mr-btn-sm" type="button">Deep Space</button>
+              </div>
+              <div class="mr-modal-row">
+                <button id="btn-selfie-snap" class="mr-btn mr-btn-primary" type="button">Capture &amp; Download PNG</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
