@@ -1,5 +1,9 @@
 # Mars Rush 3D
 
+[![make.fun Best Space Exploration Game](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![Rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/phil-on1407/mars-rush/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![Reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/phil-on1407/mars-rush/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+
 An offline-first 3D Earth-to-Mars space exploration game built with static ES modules and vendored Three.js for the [make.fun Best Space Exploration Game bounty](https://make.fun/bounty/best-space-exploration-game-20261204-1200).
 
 ## Features
